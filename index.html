@@ -3,7 +3,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>5th PC bestsaves lookup</title>
-    <script src="LOOKUP.js" defer></script>
+    <script src="LOOKUP.js?v=2" defer></script>
+    <script src="find-setups.js" defer></script>
     <script src="mino-board.js" defer></script>
     <script src="lookuppieces.js" defer></script>
 </head>
@@ -11,15 +12,15 @@
     <p id="instructions">
         <button id = hide>hide instructions forever</button>
         <br>
-        Input the first two bags (up to 9 pieces) of a valid 5th queue, one per line. 
+        Input the first two bags (2 to 9 pieces) of a valid 5th queue, one per line. 
         <br>
         You can also specify multiple queues using sfinder notation.
         <br>
         Outputs all setups that are bestsaves for all inputted queues.
     </p>
-    <p id="text" contenteditable id = "text" style="max-width: 200px; resize:none; overflow: hidden; min-height: 20px; border:2px solid black;font-family: Consolas, 'Courier New', monospace"></p>
+    <p id="text" contenteditable style="max-width: 200px; resize:none; overflow: hidden; min-height: 20px; border:2px solid black;font-family: Consolas, 'Courier New', monospace"></p>
     <input type="submit" value="submit" id="submit">
-    <br>
+    <p id="message"></p>
     <div id = container style="display: grid;gap:10px;grid:auto-flow / repeat(auto-fill, 200px);padding:20px;margin-top: 10px;">
 
     </div>
@@ -34,33 +35,40 @@
         })
 
         document.getElementById("submit").addEventListener("click",function(){
-            const a = document.getElementById("text").innerText;
-            //console.log(LOOKUP[a]);
-            document.getElementById("container").innerHTML = ""
-            
-            let queues = new Set();
-            for(const query of a.split("\n").filter(x=>x.trim())){
+            const text = document.getElementById("text").innerText;
+            const message = document.getElementById("message");
+            document.getElementById("container").innerHTML = "";
+            message.textContent = "";
+
+            const queues = new Set();
+            for(const query of text.split("\n").filter(x=>x.trim())){
                 for(const queue of pieces(query)){
-                    if(queue.length > 9) continue;
+                    if(queue.length < 2 || queue.length > 9){
+                        message.textContent = `Every queue needs 2 to 9 pieces: ${query.trim()}`;
+                        return;
+                    }
                     const bag1 = normalizedSort(queue.substring(0,2));
                     const bag2 = queue.substring(2);
-                    if(bag2.length == 7){
-                        queues.add(bag1+bag2);
-                    }
-                    for(const remaining of pieces(`[^${bag2}]!`)){
-                        queues.add(bag1+bag2+remaining)
+                    // every way to finish the second bag
+                    const rest = bag2 ? `[^${bag2}]!` : "*!";
+                    for(const remaining of bag2.length == 7 ? [""] : pieces(rest)){
+                        queues.add(bag1+bag2+remaining);
                     }
                 }
             }
-            
-            queues=[...queues];
-            
-            let setups = new Set(LOOKUP[queues[0]]);
+            if(!queues.size) return;
 
+            let setups = null;
             for(const queue of queues){
-                setups = setups.intersection(new Set(LOOKUP[queue]??[]));
+                const found = new Set(setupsFor(queue));
+                if(!found.size){
+                    message.textContent = `There is no setup for ${queue}.`;
+                    return;
+                }
+                setups = setups ? setups.intersection(found) : found;
             }
-            
+            if(!setups.size) message.textContent = `No setup is a bestsave for all ${queues.size} queues.`;
+
             for(const setup of setups){
                 const a = document.createElement("a");
                 a.href = `./setup-info.html?s=${setup}`;

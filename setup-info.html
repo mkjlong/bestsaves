@@ -84,7 +84,8 @@
 
 
     <script src="./mino-board.js"></script>
-    <script src="LOOKUP.js"></script>
+    <script src="LOOKUP.js?v=2"></script>
+    <script src="find-setups.js"></script>
     <script type="module">
 
         let header = document.getElementById("header");
@@ -93,8 +94,8 @@
         let progress = document.getElementById("progress");
 
         async function main() {
-            let field = window.location.search.slice(3);
-            let info = Object.keys(LOOKUP).filter(x => LOOKUP[x].includes(field))
+            let field = new URLSearchParams(window.location.search).get("s") ?? "";
+            let info = queuesFor(field);
 
             progress.remove();
 
